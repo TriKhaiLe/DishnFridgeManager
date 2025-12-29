@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Box,
   Typography,
@@ -23,6 +23,7 @@ import { FridgeItem } from "@/types";
 import { isItemExpired, isItemExpiringSoon } from "@/utils/suggestions";
 
 export default function FridgeView() {
+  const [isMounted, setIsMounted] = useState(false);
   const { items, addItem, updateItem, deleteItem } = useFridgeStore();
   const [open, setOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FridgeItem | null>(null);
@@ -32,6 +33,10 @@ export default function FridgeView() {
     unit: "",
     expiryDate: "",
   });
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleOpen = (item?: FridgeItem) => {
     if (item) {
@@ -82,6 +87,10 @@ export default function FridgeView() {
     }
     return { label: "Fresh", color: "success" as const };
   };
+
+  if (!isMounted) {
+    return null;
+  }
 
   return (
     <Box>

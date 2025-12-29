@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Box,
   Typography,
@@ -29,6 +29,7 @@ import { useTagStore } from "@/store/tagStore";
 import { Dish, DishIngredient } from "@/types";
 
 export default function DishesView() {
+  const [isMounted, setIsMounted] = useState(false);
   const { dishes, addDish, updateDish, deleteDish } = useDishStore();
   const tags = useTagStore((state) => state.tags);
   const [open, setOpen] = useState(false);
@@ -40,6 +41,10 @@ export default function DishesView() {
     selectedTags: [] as string[],
     ingredients: [{ name: "", amount: "", unit: "" }],
   });
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleOpen = (dish?: Dish) => {
     if (dish) {
@@ -120,6 +125,10 @@ export default function DishesView() {
     }
     handleClose();
   };
+
+  if (!isMounted) {
+    return null;
+  }
 
   return (
     <Box>

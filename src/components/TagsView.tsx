@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Box,
   Typography,
@@ -35,6 +35,7 @@ const PRESET_COLORS = [
 ];
 
 export default function TagsView() {
+  const [isMounted, setIsMounted] = useState(false);
   const { tags, addTag, updateTag, deleteTag } = useTagStore();
   const [open, setOpen] = useState(false);
   const [editingTag, setEditingTag] = useState<DishTag | null>(null);
@@ -42,6 +43,10 @@ export default function TagsView() {
     name: "",
     color: PRESET_COLORS[0],
   });
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleOpen = (tag?: DishTag) => {
     if (tag) {
@@ -67,6 +72,10 @@ export default function TagsView() {
     }
     handleClose();
   };
+
+  if (!isMounted) {
+    return null;
+  }
 
   return (
     <Box>

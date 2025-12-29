@@ -9,22 +9,23 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@ducanh2912/next-pwa": "^10.2.8",
+    "@emotion/react": "^11.13.5",
+    "@emotion/styled": "^11.13.5",
+    "@mui/icons-material": "^6.3.0",
+    "@mui/material": "^6.3.0",
+    "@mui/material-nextjs": "^6.5.0",
     "next": "15.3.8",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "@mui/material": "^6.3.0",
-    "@mui/icons-material": "^6.3.0",
-    "@emotion/react": "^11.13.5",
-    "@emotion/styled": "^11.13.5",
-    "zustand": "^5.0.2",
-    "@ducanh2912/next-pwa": "^10.2.12"
+    "zustand": "^5.0.2"
   },
   "devDependencies": {
-    "typescript": "^5.7.3",
     "@types/node": "^22.10.5",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "eslint": "^9.18.0",
-    "eslint-config-next": "15.3.8"
+    "eslint-config-next": "15.3.8",
+    "typescript": "^5.7.3"
   }
 }

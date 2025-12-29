@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
   Box,
   Typography,
@@ -17,9 +17,14 @@ import { useTagStore } from "@/store/tagStore";
 import { getSuggestedDishes } from "@/utils/suggestions";
 
 export default function SuggestionsView() {
+  const [isMounted, setIsMounted] = useState(false);
   const dishes = useDishStore((state) => state.dishes);
   const fridgeItems = useFridgeStore((state) => state.items);
   const tags = useTagStore((state) => state.tags);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const suggestedDishes = useMemo(
     () => getSuggestedDishes(dishes, fridgeItems),
@@ -30,6 +35,10 @@ export default function SuggestionsView() {
     const tag = tags.find((t) => t.id === tagId);
     return tag?.color || "#cccccc";
   };
+
+  if (!isMounted) {
+    return null;
+  }
 
   if (dishes.length === 0) {
     return (
