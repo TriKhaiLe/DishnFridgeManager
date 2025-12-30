@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Box,
   Typography,
@@ -20,20 +20,30 @@ import {
   Select,
   MenuItem,
   OutlinedInput,
+  Autocomplete,
+  LinearProgress,
+  Alert,
+  Divider,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
+import UploadIcon from "@mui/icons-material/Upload";
 import { useDishStore } from "@/store/dishStore";
+import { useFridgeStore } from "@/store/fridgeStore";
 import { useTagStore } from "@/store/tagStore";
 import { Dish, DishIngredient } from "@/types";
+import { getSuggestedDishes } from "@/utils/suggestions";
 
 export default function DishesView() {
   const [isMounted, setIsMounted] = useState(false);
   const { dishes, addDish, updateDish, deleteDish } = useDishStore();
-  const tags = useTagStore((state) => state.tags);
+  const fridgeItems = useFridgeStore((state) => state.items);
+  const { tags, addTag } = useTagStore();
   const [open, setOpen] = useState(false);
   const [editingDish, setEditingDish] = useState<Dish | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [dishToDelete, setDishToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     instructions: "",
@@ -45,6 +55,45 @@ export default function DishesView() {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const suggestedDishes = useMemo(
+    () => getSuggestedDishes(dishes, fridgeItems),
+    [dishes, fridgeItems]
+  );
+
+  const getAllIngredientNames = () => {
+    const names = new Set<string>();
+    dishes.forEach((dish) => {
+      dish.ingredients.forEach((ing) => {
+        if (ing.name) names.add(ing.name);
+      });
+    });
+    return Array.from(names).sort();
+  };
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData({ ...formData, image: reader.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleDeleteClick = (dishId: string) => {
+    setDishToDelete(dishId);
+    setDeleteConfirmOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (dishToDelete) {
+      deleteDish(dishToDelete);
+      setDishToDelete(null);
+    }
+    setDeleteConfirmOpen(false);
+  };
 
   const handleOpen = (dish?: Dish) => {
     if (dish) {
@@ -152,6 +201,109 @@ export default function DishesView() {
         </Button>
       </Box>
 
+      {/* Suggestions Section */}
+      {fridgeItems.length > 0 && suggestedDishes.length > 0 && (
+        <Box sx={{ mb: 4 }}>
+          <Typography
+            variant="h5"
+            gutterBottom
+            fontWeight="bold"
+            color="primary"
+          >
+            Suggested for You
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Based on {fridgeItems.length} items in your fridge
+          </Typography>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mb: 3 }}>
+            {suggestedDishes.slice(0, 3).map((dish) => {
+              const matchPercentage = Math.round(
+                (dish.availableIngredients.length / dish.ingredients.length) *
+                  100
+              );
+              return (
+                <Card
+                  key={dish.id}
+                  sx={{ border: 2, borderColor: "primary.main" }}
+                >
+                  {dish.image && (
+                    <CardMedia
+                      component="img"
+                      height="200"
+                      image={dish.image}
+                      alt={dish.name}
+                    />
+                  )}
+                  <CardContent>
+                    <Box sx={{ mb: 2 }}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          mb: 1,
+                        }}
+                      >
+                        <Typography variant="h6" fontWeight="bold">
+                          {dish.name}
+                        </Typography>
+                        <Chip
+                          label={`${matchPercentage}% Match`}
+                          color={
+                            matchPercentage === 100 ? "success" : "primary"
+                          }
+                          size="small"
+                        />
+                      </Box>
+                      <LinearProgress
+                        variant="determinate"
+                        value={matchPercentage}
+                        sx={{ mb: 1 }}
+                      />
+                      <Typography variant="body2" color="text.secondary">
+                        {dish.availableIngredients.length} of{" "}
+                        {dish.ingredients.length} ingredients available
+                      </Typography>
+                      {dish.tags.length > 0 && (
+                        <Box
+                          sx={{
+                            display: "flex",
+                            gap: 0.5,
+                            flexWrap: "wrap",
+                            mt: 1,
+                          }}
+                        >
+                          {dish.tags.map((tagId) => {
+                            const tag = tags.find((t) => t.id === tagId);
+                            return tag ? (
+                              <Chip
+                                key={tagId}
+                                label={tag.name}
+                                size="small"
+                                sx={{
+                                  backgroundColor: tag.color,
+                                  color: "white",
+                                }}
+                              />
+                            ) : null;
+                          })}
+                        </Box>
+                      )}
+                    </Box>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </Box>
+          <Divider sx={{ my: 3 }} />
+        </Box>
+      )}
+
+      {/* All Dishes Section */}
+      <Typography variant="h5" gutterBottom fontWeight="bold">
+        All Dishes
+      </Typography>
+
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {dishes.map((dish) => (
           <Card key={dish.id}>
@@ -206,7 +358,7 @@ export default function DishesView() {
                     <EditIcon />
                   </IconButton>
                   <IconButton
-                    onClick={() => deleteDish(dish.id)}
+                    onClick={() => handleDeleteClick(dish.id)}
                     size="small"
                     color="error"
                   >
@@ -231,14 +383,48 @@ export default function DishesView() {
               }
               fullWidth
             />
-            <TextField
-              label="Image URL (optional)"
-              value={formData.image}
-              onChange={(e) =>
-                setFormData({ ...formData, image: e.target.value })
-              }
-              fullWidth
-            />
+            <Box>
+              <Button
+                variant="outlined"
+                component="label"
+                startIcon={<UploadIcon />}
+                fullWidth
+              >
+                Upload Image
+                <input
+                  type="file"
+                  hidden
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                />
+              </Button>
+              {formData.image && (
+                <Box sx={{ mt: 2, position: "relative" }}>
+                  <img
+                    src={formData.image}
+                    alt="Preview"
+                    style={{
+                      width: "100%",
+                      maxHeight: 200,
+                      objectFit: "cover",
+                      borderRadius: 8,
+                    }}
+                  />
+                  <IconButton
+                    size="small"
+                    onClick={() => setFormData({ ...formData, image: "" })}
+                    sx={{
+                      position: "absolute",
+                      top: 8,
+                      right: 8,
+                      bgcolor: "background.paper",
+                    }}
+                  >
+                    <DeleteIcon />
+                  </IconButton>
+                </Box>
+              )}
+            </Box>
             <TextField
               label="Cooking Instructions"
               value={formData.instructions}
@@ -249,57 +435,159 @@ export default function DishesView() {
               rows={3}
               fullWidth
             />
-            <FormControl fullWidth>
-              <InputLabel>Tags</InputLabel>
-              <Select
-                multiple
-                value={formData.selectedTags}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    selectedTags: e.target.value as string[],
-                  })
+            <Autocomplete
+              multiple
+              freeSolo
+              options={tags}
+              filterOptions={(options, params) => {
+                const filtered = options.filter((option) =>
+                  option.name
+                    .toLowerCase()
+                    .includes(params.inputValue.toLowerCase())
+                );
+                const { inputValue } = params;
+                const isExisting = options.some(
+                  (option) =>
+                    inputValue.toLowerCase() === option.name.toLowerCase()
+                );
+                if (inputValue !== "" && !isExisting) {
+                  filtered.push({
+                    id: `create-${inputValue}`,
+                    name: inputValue,
+                    color: "#999999",
+                  } as any);
                 }
-                input={<OutlinedInput label="Tags" />}
-                renderValue={(selected) => (
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                    {selected.map((tagId) => {
-                      const tag = tags.find((t) => t.id === tagId);
-                      return tag ? (
-                        <Chip
-                          key={tagId}
-                          label={tag.name}
-                          size="small"
-                          sx={{
-                            backgroundColor: tag.color,
-                            color: "white",
-                          }}
-                        />
-                      ) : null;
-                    })}
-                  </Box>
-                )}
-              >
-                {tags.map((tag) => (
-                  <MenuItem key={tag.id} value={tag.id}>
-                    {tag.name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+                return filtered;
+              }}
+              getOptionLabel={(option) =>
+                typeof option === "string" ? option : option.name
+              }
+              renderOption={(props, option) => {
+                if (option.id?.startsWith("create-")) {
+                  return (
+                    <li {...props} key={option.id}>
+                      <Box
+                        sx={{ display: "flex", alignItems: "center", gap: 1 }}
+                      >
+                        <AddIcon fontSize="small" />
+                        <Typography>Create "{option.name}"</Typography>
+                      </Box>
+                    </li>
+                  );
+                }
+                return (
+                  <li {...props} key={option.id}>
+                    <Chip
+                      label={option.name}
+                      size="small"
+                      sx={{ backgroundColor: option.color, color: "white" }}
+                    />
+                  </li>
+                );
+              }}
+              value={tags.filter((t) => formData.selectedTags.includes(t.id))}
+              onChange={(_, newValue) => {
+                const tagIds: string[] = [];
+                newValue.forEach((item) => {
+                  if (typeof item === "string") {
+                    // Check if tag with this name already exists
+                    const existingTag = tags.find(
+                      (t) => t.name.toLowerCase() === item.toLowerCase()
+                    );
+                    if (existingTag) {
+                      tagIds.push(existingTag.id);
+                    } else {
+                      // Create new tag with random color
+                      const colors = [
+                        "#FF6B6B",
+                        "#4ECDC4",
+                        "#45B7D1",
+                        "#FFA07A",
+                        "#98D8C8",
+                        "#F7DC6F",
+                        "#BB8FCE",
+                        "#85C1E2",
+                        "#F8B739",
+                        "#52B788",
+                      ];
+                      const newTag = {
+                        name: item,
+                        color:
+                          colors[Math.floor(Math.random() * colors.length)],
+                      };
+                      const newTagId = addTag(newTag);
+                      tagIds.push(newTagId);
+                    }
+                  } else if (item.id?.startsWith("create-")) {
+                    // Create new tag from the "Create" option
+                    const colors = [
+                      "#FF6B6B",
+                      "#4ECDC4",
+                      "#45B7D1",
+                      "#FFA07A",
+                      "#98D8C8",
+                      "#F7DC6F",
+                      "#BB8FCE",
+                      "#85C1E2",
+                      "#F8B739",
+                      "#52B788",
+                    ];
+                    const newTag = {
+                      name: item.name,
+                      color: colors[Math.floor(Math.random() * colors.length)],
+                    };
+                    const newTagId = addTag(newTag);
+                    tagIds.push(newTagId);
+                  } else {
+                    tagIds.push(item.id);
+                  }
+                });
+                setFormData({ ...formData, selectedTags: tagIds });
+              }}
+              renderTags={(value, getTagProps) =>
+                value.map((option, index) => {
+                  const tag =
+                    typeof option === "string"
+                      ? tags.find((t) => t.name === option)
+                      : option;
+                  return tag ? (
+                    <Chip
+                      label={tag.name}
+                      size="small"
+                      sx={{ backgroundColor: tag.color, color: "white" }}
+                      {...getTagProps({ index })}
+                      key={tag.id}
+                    />
+                  ) : null;
+                })
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Tags (type to create new)"
+                  placeholder="Type and press Enter"
+                />
+              )}
+            />
 
             <Typography variant="subtitle1" fontWeight="bold">
               Ingredients
             </Typography>
             {formData.ingredients.map((ingredient, index) => (
               <Box key={index} sx={{ display: "flex", gap: 1 }}>
-                <TextField
-                  label="Name"
+                <Autocomplete
+                  freeSolo
+                  options={getAllIngredientNames()}
                   value={ingredient.name}
-                  onChange={(e) =>
-                    updateIngredient(index, "name", e.target.value)
+                  onChange={(_, newValue) =>
+                    updateIngredient(index, "name", newValue || "")
                   }
-                  size="small"
+                  onInputChange={(_, newValue) =>
+                    updateIngredient(index, "name", newValue)
+                  }
+                  renderInput={(params) => (
+                    <TextField {...params} label="Name" size="small" />
+                  )}
                   sx={{ flex: 2 }}
                 />
                 <TextField
@@ -349,6 +637,26 @@ export default function DishesView() {
             }
           >
             {editingDish ? "Update" : "Add"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>Are you sure you want to delete this dish?</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteConfirmOpen(false)}>Cancel</Button>
+          <Button
+            onClick={handleDeleteConfirm}
+            color="error"
+            variant="contained"
+          >
+            Delete
           </Button>
         </DialogActions>
       </Dialog>

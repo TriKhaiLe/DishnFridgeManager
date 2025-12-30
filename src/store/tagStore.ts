@@ -4,7 +4,7 @@ import { DishTag } from '@/types';
 
 interface TagStore {
   tags: DishTag[];
-  addTag: (tag: Omit<DishTag, 'id'>) => void;
+  addTag: (tag: Omit<DishTag, 'id'>) => string;
   updateTag: (id: string, tag: Partial<DishTag>) => void;
   deleteTag: (id: string) => void;
   getTag: (id: string) => DishTag | undefined;
@@ -20,10 +20,13 @@ export const useTagStore = create<TagStore>()(
         { id: '4', name: 'Dessert', color: '#FFA07A' },
         { id: '5', name: 'Quick', color: '#98D8C8' },
       ],
-      addTag: (tag) =>
+      addTag: (tag) => {
+        const id = crypto.randomUUID();
         set((state) => ({
-          tags: [...state.tags, { ...tag, id: crypto.randomUUID() }],
-        })),
+          tags: [...state.tags, { ...tag, id }],
+        }));
+        return id;
+      },
       updateTag: (id, tag) =>
         set((state) => ({
           tags: state.tags.map((t) => (t.id === id ? { ...t, ...tag } : t)),

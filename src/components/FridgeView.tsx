@@ -18,6 +18,7 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
+import RemoveIcon from "@mui/icons-material/Remove";
 import { useFridgeStore } from "@/store/fridgeStore";
 import { FridgeItem } from "@/types";
 import { isItemExpired, isItemExpiringSoon } from "@/utils/suggestions";
@@ -27,6 +28,8 @@ export default function FridgeView() {
   const { items, addItem, updateItem, deleteItem } = useFridgeStore();
   const [open, setOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FridgeItem | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     amount: "",
@@ -37,6 +40,28 @@ export default function FridgeView() {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const handleDeleteClick = (itemId: string) => {
+    setItemToDelete(itemId);
+    setDeleteConfirmOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (itemToDelete) {
+      deleteItem(itemToDelete);
+      setItemToDelete(null);
+    }
+    setDeleteConfirmOpen(false);
+  };
+
+  const handleQuickAdjust = (item: FridgeItem, delta: number) => {
+    const newAmount = Math.max(0, item.amount + delta);
+    if (newAmount === 0) {
+      handleDeleteClick(item.id);
+    } else {
+      updateItem(item.id, { amount: newAmount });
+    }
+  };
 
   const handleOpen = (item?: FridgeItem) => {
     if (item) {
@@ -49,7 +74,10 @@ export default function FridgeView() {
       });
     } else {
       setEditingItem(null);
-      setFormData({ name: "", amount: "", unit: "", expiryDate: "" });
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = tomorrow.toISOString().split("T")[0];
+      setFormData({ name: "", amount: "", unit: "", expiryDate: tomorrowStr });
     }
     setOpen(true);
   };
@@ -131,9 +159,36 @@ export default function FridgeView() {
                     <Typography variant="h6" fontWeight="bold">
                       {item.name}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Amount: {item.amount} {item.unit}
-                    </Typography>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                        my: 1,
+                      }}
+                    >
+                      <IconButton
+                        size="small"
+                        onClick={() => handleQuickAdjust(item, -1)}
+                        color="primary"
+                      >
+                        <RemoveIcon fontSize="small" />
+                      </IconButton>
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ minWidth: 80, textAlign: "center" }}
+                      >
+                        {item.amount} {item.unit}
+                      </Typography>
+                      <IconButton
+                        size="small"
+                        onClick={() => handleQuickAdjust(item, 1)}
+                        color="primary"
+                      >
+                        <AddIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
                     <Typography variant="body2" color="text.secondary">
                       Expires: {new Date(item.expiryDate).toLocaleDateString()}
                     </Typography>
@@ -149,7 +204,7 @@ export default function FridgeView() {
                       <EditIcon />
                     </IconButton>
                     <IconButton
-                      onClick={() => deleteItem(item.id)}
+                      onClick={() => handleDeleteClick(item.id)}
                       size="small"
                       color="error"
                     >
@@ -218,6 +273,26 @@ export default function FridgeView() {
             }
           >
             {editingItem ? "Update" : "Add"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>Are you sure you want to delete this item?</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteConfirmOpen(false)}>Cancel</Button>
+          <Button
+            onClick={handleDeleteConfirm}
+            color="error"
+            variant="contained"
+          >
+            Delete
           </Button>
         </DialogActions>
       </Dialog>

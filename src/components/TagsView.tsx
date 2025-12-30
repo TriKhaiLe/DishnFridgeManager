@@ -39,6 +39,8 @@ export default function TagsView() {
   const { tags, addTag, updateTag, deleteTag } = useTagStore();
   const [open, setOpen] = useState(false);
   const [editingTag, setEditingTag] = useState<DishTag | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [tagToDelete, setTagToDelete] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     color: PRESET_COLORS[0],
@@ -47,6 +49,19 @@ export default function TagsView() {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const handleDeleteClick = (tagId: string) => {
+    setTagToDelete(tagId);
+    setDeleteConfirmOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (tagToDelete) {
+      deleteTag(tagToDelete);
+      setTagToDelete(null);
+    }
+    setDeleteConfirmOpen(false);
+  };
 
   const handleOpen = (tag?: DishTag) => {
     if (tag) {
@@ -125,7 +140,7 @@ export default function TagsView() {
                     <EditIcon />
                   </IconButton>
                   <IconButton
-                    onClick={() => deleteTag(tag.id)}
+                    onClick={() => handleDeleteClick(tag.id)}
                     size="small"
                     color="error"
                   >
@@ -197,6 +212,26 @@ export default function TagsView() {
             disabled={!formData.name || !formData.color}
           >
             {editingTag ? "Update" : "Add"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>Are you sure you want to delete this tag?</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteConfirmOpen(false)}>Cancel</Button>
+          <Button
+            onClick={handleDeleteConfirm}
+            color="error"
+            variant="contained"
+          >
+            Delete
           </Button>
         </DialogActions>
       </Dialog>
