@@ -4,6 +4,7 @@ export interface FridgeItem {
   amount: number;
   unit: string;
   expiryDate: string;
+  color: string;
   createdAt: string;
 }
 

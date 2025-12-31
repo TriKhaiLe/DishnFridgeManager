@@ -52,6 +52,28 @@ import { useTagStore } from "@/store/tagStore";
 import { Dish, DishIngredient } from "@/types";
 import { getSuggestedDishes } from "@/utils/suggestions";
 
+// Helper function to generate a random color for ingredients
+const getRandomIngredientColor = () => {
+  const colors = [
+    "#FF6B6B",
+    "#4ECDC4",
+    "#45B7D1",
+    "#FFA07A",
+    "#98D8C8",
+    "#F7DC6F",
+    "#BB8FCE",
+    "#85C1E2",
+    "#F8B739",
+    "#52B788",
+    "#E63946",
+    "#F4A261",
+    "#2A9D8F",
+    "#E76F51",
+    "#264653",
+  ];
+  return colors[Math.floor(Math.random() * colors.length)];
+};
+
 export default function DishesView() {
   const [isMounted, setIsMounted] = useState(false);
   const { dishes, addDish, updateDish, deleteDish } = useDishStore();
@@ -86,6 +108,13 @@ export default function DishesView() {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const getIngredientColor = (ingredientName: string) => {
+    const fridgeItem = fridgeItems.find(
+      (item) => item.name.toLowerCase() === ingredientName.toLowerCase()
+    );
+    return fridgeItem?.color || "inherit";
+  };
 
   const toggleDishExpansion = (dishId: string) => {
     setExpandedDishes((prev) => {
@@ -325,6 +354,7 @@ export default function DishesView() {
           amount: ingredient.amount,
           unit: ingredient.unit,
           expiryDate: tomorrow.toISOString().split("T")[0], // Format: YYYY-MM-DD
+          color: getRandomIngredientColor(),
         });
       }
     });
@@ -788,13 +818,26 @@ export default function DishesView() {
                                       textDecoration: isChecked
                                         ? "line-through"
                                         : "none",
-                                      color: isChecked
-                                        ? "text.disabled"
-                                        : "text.primary",
                                     }}
                                   >
-                                    {ingredient.name} - {ingredient.amount}{" "}
-                                    {ingredient.unit}
+                                    <span
+                                      style={{
+                                        color: getIngredientColor(
+                                          ingredient.name
+                                        ),
+                                        fontWeight: "bold",
+                                      }}
+                                    >
+                                      {ingredient.name}
+                                    </span>
+                                    <span
+                                      style={{
+                                        color: isChecked ? "#999" : "#000",
+                                      }}
+                                    >
+                                      {" "}
+                                      - {ingredient.amount} {ingredient.unit}
+                                    </span>
                                   </Typography>
                                 }
                                 secondary={
@@ -816,9 +859,47 @@ export default function DishesView() {
                                         ).toLocaleDateString()}`}
                                     </Typography>
                                   ) : (
-                                    <Typography variant="caption" color="error">
-                                      Not in fridge
-                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: 1,
+                                      }}
+                                    >
+                                      <Typography
+                                        variant="caption"
+                                        color="error"
+                                      >
+                                        Not in fridge
+                                      </Typography>
+                                      <Button
+                                        size="small"
+                                        variant="outlined"
+                                        startIcon={<AddIcon />}
+                                        onClick={() => {
+                                          const tomorrow = new Date();
+                                          tomorrow.setDate(
+                                            tomorrow.getDate() + 1
+                                          );
+                                          addOrUpdateItem({
+                                            name: ingredient.name,
+                                            amount: ingredient.amount,
+                                            unit: ingredient.unit,
+                                            expiryDate: tomorrow
+                                              .toISOString()
+                                              .split("T")[0],
+                                            color: getRandomIngredientColor(),
+                                          });
+                                        }}
+                                        sx={{
+                                          textTransform: "none",
+                                          py: 0,
+                                          px: 1,
+                                        }}
+                                      >
+                                        Add to Fridge
+                                      </Button>
+                                    </Box>
                                   )
                                 }
                               />
@@ -1102,24 +1183,47 @@ export default function DishesView() {
                       </li>
                     );
                   }}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      label="Name"
-                      size="small"
-                      helperText={
-                        fridgeItems.find(
-                          (item) =>
-                            item.name.toLowerCase() ===
-                            ingredient.name.toLowerCase()
-                        )
-                          ? "From fridge"
-                          : ingredient.name
-                          ? "Will be added to fridge"
-                          : ""
-                      }
-                    />
-                  )}
+                  renderInput={(params) => {
+                    return (
+                      <TextField
+                        {...params}
+                        label="Name"
+                        size="small"
+                        helperText={
+                          fridgeItems.find(
+                            (item) =>
+                              item.name.toLowerCase() ===
+                              ingredient.name.toLowerCase()
+                          )
+                            ? "From fridge"
+                            : ingredient.name
+                            ? "Will be added to fridge"
+                            : ""
+                        }
+                        FormHelperTextProps={{
+                          sx: {
+                            color:
+                              !fridgeItems.find(
+                                (item) =>
+                                  item.name.toLowerCase() ===
+                                  ingredient.name.toLowerCase()
+                              ) && ingredient.name
+                                ? "success.main"
+                                : undefined,
+                          },
+                        }}
+                        InputProps={{
+                          ...params.InputProps,
+                          sx: ingredient.name
+                            ? {
+                                color: getIngredientColor(ingredient.name),
+                                fontWeight: "bold",
+                              }
+                            : undefined,
+                        }}
+                      />
+                    );
+                  }}
                   sx={{ flex: 2 }}
                 />
                 <TextField

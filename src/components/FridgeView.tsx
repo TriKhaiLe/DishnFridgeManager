@@ -35,6 +35,7 @@ export default function FridgeView() {
     amount: "",
     unit: "",
     expiryDate: "",
+    color: "#4ECDC4",
   });
 
   useEffect(() => {
@@ -71,13 +72,20 @@ export default function FridgeView() {
         amount: item.amount.toString(),
         unit: item.unit,
         expiryDate: item.expiryDate.split("T")[0],
+        color: item.color || "#4ECDC4",
       });
     } else {
       setEditingItem(null);
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       const tomorrowStr = tomorrow.toISOString().split("T")[0];
-      setFormData({ name: "", amount: "", unit: "", expiryDate: tomorrowStr });
+      setFormData({
+        name: "",
+        amount: "",
+        unit: "",
+        expiryDate: tomorrowStr,
+        color: "#4ECDC4",
+      });
     }
     setOpen(true);
   };
@@ -94,6 +102,7 @@ export default function FridgeView() {
         amount: parseFloat(formData.amount),
         unit: formData.unit,
         expiryDate: formData.expiryDate,
+        color: formData.color,
       });
     } else {
       addItem({
@@ -101,6 +110,7 @@ export default function FridgeView() {
         amount: parseFloat(formData.amount),
         unit: formData.unit,
         expiryDate: formData.expiryDate,
+        color: formData.color,
       });
     }
     handleClose();
@@ -156,7 +166,11 @@ export default function FridgeView() {
                   }}
                 >
                   <Box sx={{ flex: 1 }}>
-                    <Typography variant="h6" fontWeight="bold">
+                    <Typography
+                      variant="h6"
+                      fontWeight="bold"
+                      sx={{ color: item.color }}
+                    >
                       {item.name}
                     </Typography>
                     <Box
@@ -258,6 +272,50 @@ export default function FridgeView() {
               InputLabelProps={{ shrink: true }}
               fullWidth
             />
+            <Box>
+              <Typography variant="body2" gutterBottom>
+                Color
+              </Typography>
+              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                {[
+                  "#FF6B6B",
+                  "#4ECDC4",
+                  "#45B7D1",
+                  "#FFA07A",
+                  "#98D8C8",
+                  "#F7DC6F",
+                  "#BB8FCE",
+                  "#85C1E2",
+                  "#F8B739",
+                  "#52B788",
+                  "#E63946",
+                  "#F4A261",
+                  "#2A9D8F",
+                  "#E76F51",
+                  "#264653",
+                ].map((color) => (
+                  <Box
+                    key={color}
+                    onClick={() => setFormData({ ...formData, color })}
+                    sx={{
+                      width: 40,
+                      height: 40,
+                      backgroundColor: color,
+                      borderRadius: 1,
+                      cursor: "pointer",
+                      border:
+                        formData.color === color
+                          ? "3px solid #000"
+                          : "2px solid #ddd",
+                      transition: "all 0.2s",
+                      "&:hover": {
+                        transform: "scale(1.1)",
+                      },
+                    }}
+                  />
+                ))}
+              </Box>
+            </Box>
           </Box>
         </DialogContent>
         <DialogActions>
