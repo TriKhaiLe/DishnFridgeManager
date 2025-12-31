@@ -104,6 +104,9 @@ export default function DishesView() {
   const [checkedIngredients, setCheckedIngredients] = useState<
     Record<string, Set<string>>
   >({}); // dishId -> Set of ingredient names
+  const [expandedFormIngredients, setExpandedFormIngredients] = useState<
+    Set<number>
+  >(new Set());
 
   useEffect(() => {
     setIsMounted(true);
@@ -114,6 +117,18 @@ export default function DishesView() {
       (item) => item.name.toLowerCase() === ingredientName.toLowerCase()
     );
     return fridgeItem?.color || "inherit";
+  };
+
+  const toggleFormIngredientExpansion = (index: number) => {
+    setExpandedFormIngredients((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(index)) {
+        newSet.delete(index);
+      } else {
+        newSet.add(index);
+      }
+      return newSet;
+    });
   };
 
   const toggleDishExpansion = (dishId: string) => {
@@ -1310,116 +1325,261 @@ export default function DishesView() {
             <Typography variant="subtitle1" fontWeight="bold">
               Ingredients
             </Typography>
-            {formData.ingredients.map((ingredient, index) => (
-              <Box key={index} sx={{ display: "flex", gap: 1 }}>
-                <Autocomplete
-                  freeSolo
-                  options={getAllIngredientNames()}
-                  value={ingredient.name}
-                  onChange={(_, newValue) =>
-                    updateIngredient(index, "name", newValue || "")
-                  }
-                  onInputChange={(_, newValue) =>
-                    updateIngredient(index, "name", newValue)
-                  }
-                  renderOption={(props, option) => {
-                    const fridgeItem = fridgeItems.find(
-                      (item) => item.name === option
-                    );
-                    return (
-                      <li {...props}>
+            {formData.ingredients.map((ingredient, index) => {
+              const isExpanded = expandedFormIngredients.has(index);
+              return (
+                <Card
+                  key={index}
+                  variant="outlined"
+                  sx={{
+                    mb: 1,
+                    border: "1px solid #e0e0e0",
+                    transition: "all 0.3s ease",
+                  }}
+                >
+                  <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
+                    {/* Summary Header - Always Visible */}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        cursor: "pointer",
+                      }}
+                      onClick={() => toggleFormIngredientExpansion(index)}
+                    >
+                      <Box sx={{ flex: 1 }}>
+                        <Typography variant="body1">
+                          <span
+                            style={{
+                              color: getIngredientColor(ingredient.name),
+                              fontWeight: "bold",
+                            }}
+                          >
+                            {ingredient.name || "(empty)"}
+                          </span>
+                          {ingredient.amount && ingredient.unit && (
+                            <span style={{ color: "#666", marginLeft: 8 }}>
+                              - {ingredient.amount} {ingredient.unit}
+                            </span>
+                          )}
+                        </Typography>
+                        {!isExpanded && (
+                          <Typography variant="caption" color="text.secondary">
+                            Click to edit
+                          </Typography>
+                        )}
+                      </Box>
+                      <Box sx={{ display: "flex", gap: 1 }}>
+                        <IconButton
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeIngredient(index);
+                          }}
+                          color="error"
+                          disabled={formData.ingredients.length === 1}
+                        >
+                          <DeleteIcon />
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          sx={{
+                            transform: isExpanded
+                              ? "rotate(180deg)"
+                              : "rotate(0deg)",
+                            transition: "transform 0.3s ease",
+                          }}
+                        >
+                          <ExpandMoreIcon />
+                        </IconButton>
+                      </Box>
+                    </Box>
+
+                    {/* Expanded View - Editable */}
+                    <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                      <Box sx={{ mt: 2 }}>
+                        <Typography
+                          variant="body2"
+                          color="primary"
+                          fontWeight="bold"
+                          sx={{ mb: 2 }}
+                        >
+                          Edit Ingredient
+                        </Typography>
                         <Box
                           sx={{
                             display: "flex",
-                            justifyContent: "space-between",
-                            width: "100%",
+                            flexDirection: { xs: "column", sm: "row" },
+                            gap: 1,
                           }}
                         >
-                          <Typography>{option}</Typography>
-                          {fridgeItem && (
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                            >
-                              ({fridgeItem.amount} {fridgeItem.unit} in fridge)
-                            </Typography>
-                          )}
+                          <Autocomplete
+                            freeSolo
+                            options={getAllIngredientNames()}
+                            value={ingredient.name}
+                            onChange={(_, newValue) =>
+                              updateIngredient(index, "name", newValue || "")
+                            }
+                            onInputChange={(_, newValue) =>
+                              updateIngredient(index, "name", newValue)
+                            }
+                            renderOption={(props, option) => {
+                              const fridgeItem = fridgeItems.find(
+                                (item) => item.name === option
+                              );
+                              return (
+                                <li {...props}>
+                                  <Box
+                                    sx={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
+                                      alignItems: "center",
+                                      width: "100%",
+                                      gap: 1,
+                                    }}
+                                  >
+                                    <Typography
+                                      sx={{
+                                        color: getIngredientColor(option),
+                                        fontWeight: "bold",
+                                      }}
+                                    >
+                                      {option}
+                                    </Typography>
+                                    {fridgeItem ? (
+                                      <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                      >
+                                        ({fridgeItem.amount} {fridgeItem.unit}{" "}
+                                        in fridge)
+                                      </Typography>
+                                    ) : (
+                                      <Button
+                                        size="small"
+                                        variant="text"
+                                        startIcon={<AddIcon />}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          const tomorrow = new Date();
+                                          tomorrow.setDate(
+                                            tomorrow.getDate() + 1
+                                          );
+                                          addOrUpdateItem({
+                                            name: option,
+                                            amount: 1,
+                                            unit: "pcs",
+                                            expiryDate: tomorrow
+                                              .toISOString()
+                                              .split("T")[0],
+                                            color: getRandomIngredientColor(),
+                                          });
+                                        }}
+                                        sx={{
+                                          textTransform: "none",
+                                          py: 0,
+                                          px: 1,
+                                          minWidth: "auto",
+                                          fontSize: "0.75rem",
+                                        }}
+                                      >
+                                        Add to Fridge
+                                      </Button>
+                                    )}
+                                  </Box>
+                                </li>
+                              );
+                            }}
+                            renderInput={(params) => {
+                              return (
+                                <TextField
+                                  {...params}
+                                  label="Name"
+                                  size="small"
+                                  helperText={
+                                    fridgeItems.find(
+                                      (item) =>
+                                        item.name.toLowerCase() ===
+                                        ingredient.name.toLowerCase()
+                                    )
+                                      ? "From fridge"
+                                      : ingredient.name
+                                      ? "Will be added to fridge"
+                                      : ""
+                                  }
+                                  FormHelperTextProps={{
+                                    sx: {
+                                      color:
+                                        !fridgeItems.find(
+                                          (item) =>
+                                            item.name.toLowerCase() ===
+                                            ingredient.name.toLowerCase()
+                                        ) && ingredient.name
+                                          ? "success.main"
+                                          : undefined,
+                                    },
+                                  }}
+                                  InputProps={{
+                                    ...params.InputProps,
+                                    sx: ingredient.name
+                                      ? {
+                                          color: getIngredientColor(
+                                            ingredient.name
+                                          ),
+                                          fontWeight: "bold",
+                                        }
+                                      : undefined,
+                                  }}
+                                />
+                              );
+                            }}
+                            sx={{
+                              flex: { xs: 1, sm: 2 },
+                              width: { xs: "100%", sm: "auto" },
+                            }}
+                          />
+                          <TextField
+                            label="Amount"
+                            type="number"
+                            value={ingredient.amount}
+                            onChange={(e) =>
+                              updateIngredient(index, "amount", e.target.value)
+                            }
+                            size="small"
+                            sx={{
+                              flex: { xs: 1, sm: 1 },
+                              width: { xs: "100%", sm: "auto" },
+                            }}
+                          />
+                          <TextField
+                            label="Unit"
+                            value={ingredient.unit}
+                            onChange={(e) =>
+                              updateIngredient(index, "unit", e.target.value)
+                            }
+                            size="small"
+                            sx={{
+                              flex: { xs: 1, sm: 1 },
+                              width: { xs: "100%", sm: "auto" },
+                            }}
+                          />
+                          <IconButton
+                            onClick={() => removeIngredient(index)}
+                            size="small"
+                            color="error"
+                            disabled={formData.ingredients.length === 1}
+                            sx={{ alignSelf: { xs: "flex-end", sm: "center" } }}
+                          >
+                            <DeleteIcon />
+                          </IconButton>
                         </Box>
-                      </li>
-                    );
-                  }}
-                  renderInput={(params) => {
-                    return (
-                      <TextField
-                        {...params}
-                        label="Name"
-                        size="small"
-                        helperText={
-                          fridgeItems.find(
-                            (item) =>
-                              item.name.toLowerCase() ===
-                              ingredient.name.toLowerCase()
-                          )
-                            ? "From fridge"
-                            : ingredient.name
-                            ? "Will be added to fridge"
-                            : ""
-                        }
-                        FormHelperTextProps={{
-                          sx: {
-                            color:
-                              !fridgeItems.find(
-                                (item) =>
-                                  item.name.toLowerCase() ===
-                                  ingredient.name.toLowerCase()
-                              ) && ingredient.name
-                                ? "success.main"
-                                : undefined,
-                          },
-                        }}
-                        InputProps={{
-                          ...params.InputProps,
-                          sx: ingredient.name
-                            ? {
-                                color: getIngredientColor(ingredient.name),
-                                fontWeight: "bold",
-                              }
-                            : undefined,
-                        }}
-                      />
-                    );
-                  }}
-                  sx={{ flex: 2 }}
-                />
-                <TextField
-                  label="Amount"
-                  type="number"
-                  value={ingredient.amount}
-                  onChange={(e) =>
-                    updateIngredient(index, "amount", e.target.value)
-                  }
-                  size="small"
-                  sx={{ flex: 1 }}
-                />
-                <TextField
-                  label="Unit"
-                  value={ingredient.unit}
-                  onChange={(e) =>
-                    updateIngredient(index, "unit", e.target.value)
-                  }
-                  size="small"
-                  sx={{ flex: 1 }}
-                />
-                <IconButton
-                  onClick={() => removeIngredient(index)}
-                  size="small"
-                  color="error"
-                  disabled={formData.ingredients.length === 1}
-                >
-                  <DeleteIcon />
-                </IconButton>
-              </Box>
-            ))}
+                      </Box>
+                    </Collapse>
+                  </CardContent>
+                </Card>
+              );
+            })}
             <Button onClick={addIngredient} startIcon={<AddIcon />}>
               Add Ingredient
             </Button>
