@@ -490,6 +490,171 @@ export default function DishesView() {
                         </Box>
                       )}
                     </Box>
+
+                    {/* Ingredients Toggle Button */}
+                    <Button
+                      size="small"
+                      onClick={() => toggleDishExpansion(dish.id)}
+                      endIcon={
+                        expandedDishes.has(dish.id) ? (
+                          <ExpandLessIcon />
+                        ) : (
+                          <ExpandMoreIcon />
+                        )
+                      }
+                      sx={{
+                        justifyContent: "flex-start",
+                        textTransform: "none",
+                        mt: 1,
+                      }}
+                    >
+                      {expandedDishes.has(dish.id) ? "Hide" : "Show"}{" "}
+                      Ingredients
+                    </Button>
+
+                    {/* Ingredient List with Checkboxes */}
+                    <Collapse
+                      in={expandedDishes.has(dish.id)}
+                      timeout="auto"
+                      unmountOnExit
+                    >
+                      <List dense sx={{ mt: 1 }}>
+                        {dish.ingredients.map((ingredient, index) => {
+                          const isChecked =
+                            checkedIngredients[dish.id]?.has(ingredient.name) ||
+                            false;
+                          const fridgeItem = fridgeItems.find(
+                            (item) =>
+                              item.name.toLowerCase() ===
+                              ingredient.name.toLowerCase()
+                          );
+                          const hasInFridge = !!fridgeItem;
+                          const hasEnough =
+                            fridgeItem &&
+                            fridgeItem.amount >= ingredient.amount;
+
+                          return (
+                            <ListItem
+                              key={index}
+                              dense
+                              sx={{
+                                pl: 0,
+                                backgroundColor: isChecked
+                                  ? "action.hover"
+                                  : "transparent",
+                              }}
+                            >
+                              <ListItemIcon sx={{ minWidth: 36 }}>
+                                <Checkbox
+                                  edge="start"
+                                  checked={isChecked}
+                                  onChange={() =>
+                                    toggleIngredientCheck(
+                                      dish.id,
+                                      ingredient.name
+                                    )
+                                  }
+                                  size="small"
+                                />
+                              </ListItemIcon>
+                              <ListItemText
+                                primary={
+                                  <Typography
+                                    variant="body2"
+                                    sx={{
+                                      textDecoration: isChecked
+                                        ? "line-through"
+                                        : "none",
+                                    }}
+                                  >
+                                    <span
+                                      style={{
+                                        color: getIngredientColor(
+                                          ingredient.name
+                                        ),
+                                        fontWeight: "bold",
+                                      }}
+                                    >
+                                      {ingredient.name}
+                                    </span>
+                                    <span
+                                      style={{
+                                        color: isChecked ? "#999" : "#000",
+                                      }}
+                                    >
+                                      {" "}
+                                      - {ingredient.amount} {ingredient.unit}
+                                    </span>
+                                  </Typography>
+                                }
+                                secondary={
+                                  hasInFridge ? (
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        color: hasEnough
+                                          ? "success.main"
+                                          : "warning.main",
+                                      }}
+                                    >
+                                      {hasEnough ? "✓" : "⚠"}{" "}
+                                      {fridgeItem.amount} {fridgeItem.unit} in
+                                      fridge
+                                      {fridgeItem.expiryDate &&
+                                        ` • Expires ${new Date(
+                                          fridgeItem.expiryDate
+                                        ).toLocaleDateString()}`}
+                                    </Typography>
+                                  ) : (
+                                    <Box
+                                      sx={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: 1,
+                                      }}
+                                    >
+                                      <Typography
+                                        variant="caption"
+                                        color="error"
+                                      >
+                                        Not in fridge
+                                      </Typography>
+                                      <Button
+                                        size="small"
+                                        variant="outlined"
+                                        startIcon={<AddIcon />}
+                                        onClick={() => {
+                                          const tomorrow = new Date();
+                                          tomorrow.setDate(
+                                            tomorrow.getDate() + 1
+                                          );
+                                          addOrUpdateItem({
+                                            name: ingredient.name,
+                                            amount: ingredient.amount,
+                                            unit: ingredient.unit,
+                                            expiryDate: tomorrow
+                                              .toISOString()
+                                              .split("T")[0],
+                                            color: getRandomIngredientColor(),
+                                          });
+                                        }}
+                                        sx={{
+                                          textTransform: "none",
+                                          py: 0,
+                                          px: 1,
+                                        }}
+                                      >
+                                        Add to Fridge
+                                      </Button>
+                                    </Box>
+                                  )
+                                }
+                              />
+                            </ListItem>
+                          );
+                        })}
+                      </List>
+                    </Collapse>
                   </CardContent>
                 </Card>
               );
