@@ -24,11 +24,20 @@ import {
   LinearProgress,
   Alert,
   Divider,
+  InputAdornment,
+  Stack,
+  ToggleButtonGroup,
+  ToggleButton,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import UploadIcon from "@mui/icons-material/Upload";
+import SearchIcon from "@mui/icons-material/Search";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import SortIcon from "@mui/icons-material/Sort";
+import ClearIcon from "@mui/icons-material/Clear";
+import RestaurantIcon from "@mui/icons-material/Restaurant";
 import { useDishStore } from "@/store/dishStore";
 import { useFridgeStore } from "@/store/fridgeStore";
 import { useTagStore } from "@/store/tagStore";
@@ -52,6 +61,14 @@ export default function DishesView() {
     ingredients: [{ name: "", amount: "", unit: "" }],
   });
 
+  // Search, filter, and sort states
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTagFilters, setSelectedTagFilters] = useState<string[]>([]);
+  const [selectedIngredientFilters, setSelectedIngredientFilters] = useState<
+    string[]
+  >([]);
+  const [sortBy, setSortBy] = useState<"none" | "recent" | "expiring">("none");
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
@@ -60,6 +77,85 @@ export default function DishesView() {
     () => getSuggestedDishes(dishes, fridgeItems),
     [dishes, fridgeItems]
   );
+
+  // Filtered and sorted dishes
+  const filteredAndSortedDishes = useMemo(() => {
+    let result = [...dishes];
+
+    // Search by name
+    if (searchQuery) {
+      result = result.filter((dish) =>
+        dish.name.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    // Filter by tags
+    if (selectedTagFilters.length > 0) {
+      result = result.filter((dish) =>
+        selectedTagFilters.every((tagId) => dish.tags.includes(tagId))
+      );
+    }
+
+    // Filter by ingredients
+    if (selectedIngredientFilters.length > 0) {
+      result = result.filter((dish) =>
+        selectedIngredientFilters.every((ingredientName) =>
+          dish.ingredients.some(
+            (ing) => ing.name.toLowerCase() === ingredientName.toLowerCase()
+          )
+        )
+      );
+    }
+
+    // Sort
+    if (sortBy === "recent") {
+      result.sort((a, b) => {
+        const dateA = a.lastCookedDate || a.createdAt;
+        const dateB = b.lastCookedDate || b.createdAt;
+        return new Date(dateB).getTime() - new Date(dateA).getTime();
+      });
+    } else if (sortBy === "expiring") {
+      result.sort((a, b) => {
+        // Calculate earliest expiry date for each dish's ingredients
+        const getEarliestExpiry = (dish: Dish) => {
+          const expiryDates = dish.ingredients
+            .map((ing) => {
+              const fridgeItem = fridgeItems.find(
+                (item) => item.name.toLowerCase() === ing.name.toLowerCase()
+              );
+              return fridgeItem
+                ? new Date(fridgeItem.expiryDate).getTime()
+                : Infinity;
+            })
+            .filter((date) => date !== Infinity);
+          return expiryDates.length > 0 ? Math.min(...expiryDates) : Infinity;
+        };
+        return getEarliestExpiry(a) - getEarliestExpiry(b);
+      });
+    }
+
+    return result;
+  }, [
+    dishes,
+    searchQuery,
+    selectedTagFilters,
+    selectedIngredientFilters,
+    sortBy,
+    fridgeItems,
+  ]);
+
+  const hasActiveFilters =
+    searchQuery ||
+    selectedTagFilters.length > 0 ||
+    selectedIngredientFilters.length > 0 ||
+    sortBy !== "none";
+
+  const clearAllFilters = () => {
+    setSearchQuery("");
+    setSelectedTagFilters([]);
+    setSelectedIngredientFilters([]);
+    setSortBy("none");
+  };
 
   const getAllIngredientNames = () => {
     const names = new Set<string>();
@@ -98,6 +194,12 @@ export default function DishesView() {
       setDishToDelete(null);
     }
     setDeleteConfirmOpen(false);
+  };
+
+  const handleMarkAsCooked = (dishId: string) => {
+    updateDish(dishId, {
+      lastCookedDate: new Date().toISOString(),
+    });
   };
 
   const handleOpen = (dish?: Dish) => {
@@ -328,71 +430,272 @@ export default function DishesView() {
         All Dishes
       </Typography>
 
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        {dishes.map((dish) => (
-          <Card key={dish.id}>
-            {dish.image && (
-              <CardMedia
-                component="img"
-                height="200"
-                image={dish.image}
-                alt={dish.name}
+      {/* Search, Filter, and Sort Section */}
+      <Box sx={{ mb: 3 }}>
+        {/* Search Bar */}
+        <TextField
+          fullWidth
+          placeholder="Search dishes by name..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon />
+              </InputAdornment>
+            ),
+            endAdornment: searchQuery && (
+              <InputAdornment position="end">
+                <IconButton size="small" onClick={() => setSearchQuery("")}>
+                  <ClearIcon />
+                </IconButton>
+              </InputAdornment>
+            ),
+          }}
+          sx={{ mb: 2 }}
+        />
+
+        {/* Filter and Sort Controls */}
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={2}
+          sx={{ mb: 2 }}
+        >
+          {/* Tag Filter */}
+          <FormControl sx={{ flex: 1, minWidth: 200 }}>
+            <InputLabel>Filter by Tags</InputLabel>
+            <Select
+              multiple
+              value={selectedTagFilters}
+              onChange={(e) =>
+                setSelectedTagFilters(e.target.value as string[])
+              }
+              input={<OutlinedInput label="Filter by Tags" />}
+              renderValue={(selected) => (
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+                  {selected.map((tagId) => {
+                    const tag = tags.find((t) => t.id === tagId);
+                    return tag ? (
+                      <Chip
+                        key={tagId}
+                        label={tag.name}
+                        size="small"
+                        sx={{ backgroundColor: tag.color, color: "white" }}
+                      />
+                    ) : null;
+                  })}
+                </Box>
+              )}
+            >
+              {tags.map((tag) => (
+                <MenuItem key={tag.id} value={tag.id}>
+                  <Chip
+                    label={tag.name}
+                    size="small"
+                    sx={{ backgroundColor: tag.color, color: "white" }}
+                  />
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          {/* Ingredient Filter */}
+          <FormControl sx={{ flex: 1, minWidth: 200 }}>
+            <Autocomplete
+              multiple
+              options={getAllIngredientNames()}
+              value={selectedIngredientFilters}
+              onChange={(_, newValue) => setSelectedIngredientFilters(newValue)}
+              renderInput={(params) => (
+                <TextField {...params} label="Filter by Ingredients" />
+              )}
+              renderTags={(value, getTagProps) =>
+                value.map((option, index) => (
+                  <Chip
+                    label={option}
+                    size="small"
+                    {...getTagProps({ index })}
+                    key={option}
+                  />
+                ))
+              }
+            />
+          </FormControl>
+
+          {/* Sort Options */}
+          <FormControl sx={{ flex: 1, minWidth: 200 }}>
+            <InputLabel>Sort By</InputLabel>
+            <Select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              label="Sort By"
+            >
+              <MenuItem value="none">
+                <em>None</em>
+              </MenuItem>
+              <MenuItem value="recent">Latest Cooked</MenuItem>
+              <MenuItem value="expiring">Ingredients Expiring Soon</MenuItem>
+            </Select>
+          </FormControl>
+        </Stack>
+
+        {/* Active Filters Display */}
+        {hasActiveFilters && (
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              flexWrap: "wrap",
+            }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              Active filters:
+            </Typography>
+            {searchQuery && (
+              <Chip
+                label={`Search: "${searchQuery}"`}
+                size="small"
+                onDelete={() => setSearchQuery("")}
               />
             )}
-            <CardContent>
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                }}
-              >
-                <Box sx={{ flex: 1 }}>
-                  <Typography variant="h6" fontWeight="bold">
-                    {dish.name}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ mb: 1 }}
+            {selectedTagFilters.length > 0 && (
+              <Chip
+                label={`${selectedTagFilters.length} tag${
+                  selectedTagFilters.length > 1 ? "s" : ""
+                }`}
+                size="small"
+                onDelete={() => setSelectedTagFilters([])}
+              />
+            )}
+            {selectedIngredientFilters.length > 0 && (
+              <Chip
+                label={`${selectedIngredientFilters.length} ingredient${
+                  selectedIngredientFilters.length > 1 ? "s" : ""
+                }`}
+                size="small"
+                onDelete={() => setSelectedIngredientFilters([])}
+              />
+            )}
+            {sortBy !== "none" && (
+              <Chip
+                label={`Sort: ${
+                  sortBy === "recent" ? "Latest Cooked" : "Expiring Soon"
+                }`}
+                size="small"
+                onDelete={() => setSortBy("none")}
+              />
+            )}
+            <Button
+              size="small"
+              onClick={clearAllFilters}
+              startIcon={<ClearIcon />}
+            >
+              Clear All
+            </Button>
+          </Box>
+        )}
+      </Box>
+
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        {filteredAndSortedDishes.length === 0 ? (
+          <Alert severity="info">
+            {dishes.length === 0
+              ? "No dishes yet. Click 'Add Dish' to create your first dish!"
+              : "No dishes match your search criteria. Try adjusting your filters."}
+          </Alert>
+        ) : (
+          filteredAndSortedDishes.map((dish) => (
+            <Card key={dish.id}>
+              {dish.image && (
+                <CardMedia
+                  component="img"
+                  height="200"
+                  image={dish.image}
+                  alt={dish.name}
+                />
+              )}
+              <CardContent>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                  }}
+                >
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="h6" fontWeight="bold">
+                      {dish.name}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mb: 1 }}
+                    >
+                      {dish.ingredients.length} ingredients
+                    </Typography>
+                    {dish.lastCookedDate && (
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        display="block"
+                        sx={{ mb: 1 }}
+                      >
+                        Last cooked:{" "}
+                        {new Date(dish.lastCookedDate).toLocaleDateString()}
+                      </Typography>
+                    )}
+                    {dish.tags.length > 0 && (
+                      <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+                        {dish.tags.map((tagId) => {
+                          const tag = tags.find((t) => t.id === tagId);
+                          return tag ? (
+                            <Chip
+                              key={tagId}
+                              label={tag.name}
+                              size="small"
+                              sx={{
+                                backgroundColor: tag.color,
+                                color: "white",
+                              }}
+                            />
+                          ) : null;
+                        })}
+                      </Box>
+                    )}
+                  </Box>
+                  <Box
+                    sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}
                   >
-                    {dish.ingredients.length} ingredients
-                  </Typography>
-                  {dish.tags.length > 0 && (
-                    <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-                      {dish.tags.map((tagId) => {
-                        const tag = tags.find((t) => t.id === tagId);
-                        return tag ? (
-                          <Chip
-                            key={tagId}
-                            label={tag.name}
-                            size="small"
-                            sx={{
-                              backgroundColor: tag.color,
-                              color: "white",
-                            }}
-                          />
-                        ) : null;
-                      })}
-                    </Box>
-                  )}
+                    <IconButton
+                      onClick={() => handleMarkAsCooked(dish.id)}
+                      size="small"
+                      color="primary"
+                      title="Mark as cooked"
+                    >
+                      <RestaurantIcon />
+                    </IconButton>
+                    <IconButton
+                      onClick={() => handleOpen(dish)}
+                      size="small"
+                      title="Edit"
+                    >
+                      <EditIcon />
+                    </IconButton>
+                    <IconButton
+                      onClick={() => handleDeleteClick(dish.id)}
+                      size="small"
+                      color="error"
+                      title="Delete"
+                    >
+                      <DeleteIcon />
+                    </IconButton>
+                  </Box>
                 </Box>
-                <Box>
-                  <IconButton onClick={() => handleOpen(dish)} size="small">
-                    <EditIcon />
-                  </IconButton>
-                  <IconButton
-                    onClick={() => handleDeleteClick(dish.id)}
-                    size="small"
-                    color="error"
-                  >
-                    <DeleteIcon />
-                  </IconButton>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          ))
+        )}
       </Box>
 
       <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>

@@ -8,7 +8,12 @@ A Progressive Web App for managing refrigerator items and getting smart dish sug
 - 🍳 **Dish Library**: Store recipes with ingredients, images, and cooking instructions
 - 🏷️ **Tag System**: Organize dishes with customizable tags
 - 💡 **Smart Suggestions**: Get dish recommendations based on available fridge items
+- � **Advanced Search & Filter**: Search by name, filter by tags/ingredients, sort by cook date or expiring ingredients
+- 🔄 **Auto-Sync Ingredients**: New dish ingredients automatically added to fridge with expiry dates
+- 📅 **Cooking Tracker**: Mark dishes as cooked to track last cooked date
 - 📱 **PWA Support**: Install and use offline as a mobile app
+
+For detailed features documentation, see [docs/features.md](docs/features.md).
 
 ## Tech Stack
 

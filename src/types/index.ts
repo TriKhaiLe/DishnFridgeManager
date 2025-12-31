@@ -27,6 +27,7 @@ export interface Dish {
   instructions: string;
   tags: string[];
   createdAt: string;
+  lastCookedDate?: string;
 }
 
 export interface SuggestedDish extends Dish {

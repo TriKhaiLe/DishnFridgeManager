@@ -16,10 +16,21 @@ A Progressive Web App for managing refrigerator items and dishes with smart dish
 
 ## Features
 
-1. Manage fridge items (amount, expiry date)
-2. Manage dishes (ingredients, images, cooking instructions, tags)
-3. Manage dish tags
-4. Suggest dishes based on available fridge items (default screen)
+1. **Manage fridge items** (amount, expiry date)
+2. **Manage dishes** (ingredients, images, cooking instructions, tags, last cooked date)
+3. **Manage dish tags**
+4. **Suggest dishes** based on available fridge items (default screen)
+5. **Ingredient auto-sync**: When adding ingredients to dishes:
+   - Choose from existing fridge items (with quantity display)
+   - New ingredients are automatically added to fridge with tomorrow's expiry date
+6. **Advanced search & filter**:
+   - Search dishes by name
+   - Filter by tags (multiple selection)
+   - Filter by ingredients (multiple selection)
+   - Sort by latest cooked date
+   - Sort by ingredients expiring soon
+   - Clear all filters with one click
+7. **Track cooking**: Mark dishes as cooked to update last cooked date
 
 ## Project Status
 
