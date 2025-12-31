@@ -28,6 +28,12 @@ import {
   Stack,
   ToggleButtonGroup,
   ToggleButton,
+  Collapse,
+  List,
+  ListItem,
+  ListItemText,
+  Checkbox,
+  ListItemIcon,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -38,6 +44,8 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import SortIcon from "@mui/icons-material/Sort";
 import ClearIcon from "@mui/icons-material/Clear";
 import RestaurantIcon from "@mui/icons-material/Restaurant";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import { useDishStore } from "@/store/dishStore";
 import { useFridgeStore } from "@/store/fridgeStore";
 import { useTagStore } from "@/store/tagStore";
@@ -69,9 +77,45 @@ export default function DishesView() {
   >([]);
   const [sortBy, setSortBy] = useState<"none" | "recent" | "expiring">("none");
 
+  // Ingredient expansion and checkbox states
+  const [expandedDishes, setExpandedDishes] = useState<Set<string>>(new Set());
+  const [checkedIngredients, setCheckedIngredients] = useState<
+    Record<string, Set<string>>
+  >({}); // dishId -> Set of ingredient names
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const toggleDishExpansion = (dishId: string) => {
+    setExpandedDishes((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(dishId)) {
+        newSet.delete(dishId);
+      } else {
+        newSet.add(dishId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleIngredientCheck = (dishId: string, ingredientName: string) => {
+    setCheckedIngredients((prev) => {
+      const newChecked = { ...prev };
+      if (!newChecked[dishId]) {
+        newChecked[dishId] = new Set();
+      } else {
+        newChecked[dishId] = new Set(newChecked[dishId]);
+      }
+
+      if (newChecked[dishId].has(ingredientName)) {
+        newChecked[dishId].delete(ingredientName);
+      } else {
+        newChecked[dishId].add(ingredientName);
+      }
+      return newChecked;
+    });
+  };
 
   const suggestedDishes = useMemo(
     () => getSuggestedDishes(dishes, fridgeItems),
@@ -646,7 +690,14 @@ export default function DishesView() {
                       </Typography>
                     )}
                     {dish.tags.length > 0 && (
-                      <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          gap: 0.5,
+                          flexWrap: "wrap",
+                          mb: 1,
+                        }}
+                      >
                         {dish.tags.map((tagId) => {
                           const tag = tags.find((t) => t.id === tagId);
                           return tag ? (
@@ -663,6 +714,119 @@ export default function DishesView() {
                         })}
                       </Box>
                     )}
+
+                    {/* Ingredients Toggle Button */}
+                    <Button
+                      size="small"
+                      onClick={() => toggleDishExpansion(dish.id)}
+                      endIcon={
+                        expandedDishes.has(dish.id) ? (
+                          <ExpandLessIcon />
+                        ) : (
+                          <ExpandMoreIcon />
+                        )
+                      }
+                      sx={{
+                        justifyContent: "flex-start",
+                        textTransform: "none",
+                      }}
+                    >
+                      {expandedDishes.has(dish.id) ? "Hide" : "Show"}{" "}
+                      Ingredients
+                    </Button>
+
+                    {/* Ingredient List with Checkboxes */}
+                    <Collapse
+                      in={expandedDishes.has(dish.id)}
+                      timeout="auto"
+                      unmountOnExit
+                    >
+                      <List dense sx={{ mt: 1 }}>
+                        {dish.ingredients.map((ingredient, index) => {
+                          const isChecked =
+                            checkedIngredients[dish.id]?.has(ingredient.name) ||
+                            false;
+                          const fridgeItem = fridgeItems.find(
+                            (item) =>
+                              item.name.toLowerCase() ===
+                              ingredient.name.toLowerCase()
+                          );
+                          const hasInFridge = !!fridgeItem;
+                          const hasEnough =
+                            fridgeItem &&
+                            fridgeItem.amount >= ingredient.amount;
+
+                          return (
+                            <ListItem
+                              key={index}
+                              dense
+                              sx={{
+                                pl: 0,
+                                backgroundColor: isChecked
+                                  ? "action.hover"
+                                  : "transparent",
+                              }}
+                            >
+                              <ListItemIcon sx={{ minWidth: 36 }}>
+                                <Checkbox
+                                  edge="start"
+                                  checked={isChecked}
+                                  onChange={() =>
+                                    toggleIngredientCheck(
+                                      dish.id,
+                                      ingredient.name
+                                    )
+                                  }
+                                  size="small"
+                                />
+                              </ListItemIcon>
+                              <ListItemText
+                                primary={
+                                  <Typography
+                                    variant="body2"
+                                    sx={{
+                                      textDecoration: isChecked
+                                        ? "line-through"
+                                        : "none",
+                                      color: isChecked
+                                        ? "text.disabled"
+                                        : "text.primary",
+                                    }}
+                                  >
+                                    {ingredient.name} - {ingredient.amount}{" "}
+                                    {ingredient.unit}
+                                  </Typography>
+                                }
+                                secondary={
+                                  hasInFridge ? (
+                                    <Typography
+                                      variant="caption"
+                                      sx={{
+                                        color: hasEnough
+                                          ? "success.main"
+                                          : "warning.main",
+                                      }}
+                                    >
+                                      {hasEnough ? "✓" : "⚠"}{" "}
+                                      {fridgeItem.amount} {fridgeItem.unit} in
+                                      fridge
+                                      {fridgeItem.expiryDate &&
+                                        ` • Expires ${new Date(
+                                          fridgeItem.expiryDate
+                                        ).toLocaleDateString()}`}
+                                    </Typography>
+                                  ) : (
+                                    <Typography variant="caption" color="error">
+                                      Not in fridge
+                                    </Typography>
+                                  )
+                                }
+                              />
+                            </ListItem>
+                          );
+                        })}
+                      </List>
+                    </Collapse>
                   </Box>
                   <Box
                     sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}
