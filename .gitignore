@@ -42,3 +42,5 @@ next-env.d.ts
 **/public/worker-*.js.map
 **/public/sw.js.map
 **/public/fallback-*.js
+
+guidelines.txt

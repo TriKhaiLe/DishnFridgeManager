@@ -1,6 +1,6 @@
 - You can add some context summary files in /docs folder for fast context loading
 - Refer to context files in "/docs", consider using just the most related context to avoid overwhelming
-- Update the context files in "/docs" if something changes in refactoring progress
+- Update the context files in "/docs" or README if something changes in feature or code structure
 
 - Update code should also update related Unit/Component tests
 - If some tests keep failing, please summaize for me the reasons so that I can give a new approach to fix

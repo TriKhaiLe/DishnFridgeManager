@@ -38,7 +38,7 @@ import { getSuggestedDishes } from "@/utils/suggestions";
 export default function DishesView() {
   const [isMounted, setIsMounted] = useState(false);
   const { dishes, addDish, updateDish, deleteDish } = useDishStore();
-  const fridgeItems = useFridgeStore((state) => state.items);
+  const { items: fridgeItems, addOrUpdateItem } = useFridgeStore();
   const { tags, addTag } = useTagStore();
   const [open, setOpen] = useState(false);
   const [editingDish, setEditingDish] = useState<Dish | null>(null);
@@ -63,6 +63,11 @@ export default function DishesView() {
 
   const getAllIngredientNames = () => {
     const names = new Set<string>();
+    // Add fridge items first
+    fridgeItems.forEach((item) => {
+      names.add(item.name);
+    });
+    // Add dish ingredients
     dishes.forEach((dish) => {
       dish.ingredients.forEach((ing) => {
         if (ing.name) names.add(ing.name);
@@ -158,6 +163,25 @@ export default function DishesView() {
         amount: parseFloat(ing.amount),
         unit: ing.unit,
       }));
+
+    // Sync new ingredients to fridge
+    ingredients.forEach((ingredient) => {
+      const existsInFridge = fridgeItems.some(
+        (item) => item.name.toLowerCase() === ingredient.name.toLowerCase()
+      );
+      if (!existsInFridge) {
+        // Calculate tomorrow's date
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+
+        addOrUpdateItem({
+          name: ingredient.name,
+          amount: ingredient.amount,
+          unit: ingredient.unit,
+          expiryDate: tomorrow.toISOString().split("T")[0], // Format: YYYY-MM-DD
+        });
+      }
+    });
 
     const dishData = {
       name: formData.name,
@@ -585,8 +609,49 @@ export default function DishesView() {
                   onInputChange={(_, newValue) =>
                     updateIngredient(index, "name", newValue)
                   }
+                  renderOption={(props, option) => {
+                    const fridgeItem = fridgeItems.find(
+                      (item) => item.name === option
+                    );
+                    return (
+                      <li {...props}>
+                        <Box
+                          sx={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            width: "100%",
+                          }}
+                        >
+                          <Typography>{option}</Typography>
+                          {fridgeItem && (
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              ({fridgeItem.amount} {fridgeItem.unit} in fridge)
+                            </Typography>
+                          )}
+                        </Box>
+                      </li>
+                    );
+                  }}
                   renderInput={(params) => (
-                    <TextField {...params} label="Name" size="small" />
+                    <TextField
+                      {...params}
+                      label="Name"
+                      size="small"
+                      helperText={
+                        fridgeItems.find(
+                          (item) =>
+                            item.name.toLowerCase() ===
+                            ingredient.name.toLowerCase()
+                        )
+                          ? "From fridge"
+                          : ingredient.name
+                          ? "Will be added to fridge"
+                          : ""
+                      }
+                    />
                   )}
                   sx={{ flex: 2 }}
                 />
