@@ -1,5 +1,10 @@
 import { Dish, FridgeItem, SuggestedDish } from '@/types';
+import { isExpired, isExpiringSoon } from './date';
 
+/**
+ * Calculate suggested dishes based on available fridge items
+ * Returns dishes sorted by match percentage (highest first)
+ */
 export function getSuggestedDishes(
   dishes: Dish[],
   fridgeItems: FridgeItem[]
@@ -35,16 +40,5 @@ export function getSuggestedDishes(
   return suggestions.sort((a, b) => b.matchPercentage - a.matchPercentage);
 }
 
-export function isItemExpiringSoon(expiryDate: string, daysThreshold = 3): boolean {
-  const expiry = new Date(expiryDate);
-  const today = new Date();
-  const diffTime = expiry.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return diffDays <= daysThreshold && diffDays >= 0;
-}
-
-export function isItemExpired(expiryDate: string): boolean {
-  const expiry = new Date(expiryDate);
-  const today = new Date();
-  return expiry < today;
-}
+// Re-export date utilities for backward compatibility
+export { isExpired as isItemExpired, isExpiringSoon as isItemExpiringSoon };

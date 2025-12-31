@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Box,
   Typography,
@@ -20,22 +20,12 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import { useTagStore } from "@/store/tagStore";
 import { DishTag } from "@/types";
-
-const PRESET_COLORS = [
-  "#FF6B6B",
-  "#4ECDC4",
-  "#45B7D1",
-  "#FFA07A",
-  "#98D8C8",
-  "#F7DC6F",
-  "#BB8FCE",
-  "#85C1E2",
-  "#F8B739",
-  "#52B788",
-];
+import { PRESET_COLORS } from "@/constants";
+import { ColorPicker, DeleteConfirmDialog } from "@/components/common";
+import { useClientMount } from "@/hooks";
 
 export default function TagsView() {
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useClientMount();
   const { tags, addTag, updateTag, deleteTag } = useTagStore();
   const [open, setOpen] = useState(false);
   const [editingTag, setEditingTag] = useState<DishTag | null>(null);
@@ -45,10 +35,6 @@ export default function TagsView() {
     name: "",
     color: PRESET_COLORS[0],
   });
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const handleDeleteClick = (tagId: string) => {
     setTagToDelete(tagId);
@@ -165,34 +151,11 @@ export default function TagsView() {
               }
               fullWidth
             />
-            <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                Select Color
-              </Typography>
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                {PRESET_COLORS.map((color) => (
-                  <Box
-                    key={color}
-                    onClick={() => setFormData({ ...formData, color })}
-                    sx={{
-                      width: 40,
-                      height: 40,
-                      backgroundColor: color,
-                      borderRadius: 1,
-                      cursor: "pointer",
-                      border:
-                        formData.color === color
-                          ? "3px solid #000"
-                          : "2px solid transparent",
-                      transition: "all 0.2s",
-                      "&:hover": {
-                        transform: "scale(1.1)",
-                      },
-                    }}
-                  />
-                ))}
-              </Box>
-            </Box>
+            <ColorPicker
+              value={formData.color}
+              onChange={(color) => setFormData({ ...formData, color })}
+              label="Select Color"
+            />
             <TextField
               label="Custom Color (Hex)"
               value={formData.color}
@@ -216,25 +179,12 @@ export default function TagsView() {
         </DialogActions>
       </Dialog>
 
-      <Dialog
+      <DeleteConfirmDialog
         open={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}
-      >
-        <DialogTitle>Confirm Delete</DialogTitle>
-        <DialogContent>
-          <Typography>Are you sure you want to delete this tag?</Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDeleteConfirmOpen(false)}>Cancel</Button>
-          <Button
-            onClick={handleDeleteConfirm}
-            color="error"
-            variant="contained"
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onConfirm={handleDeleteConfirm}
+        message="Are you sure you want to delete this tag?"
+      />
     </Box>
   );
 }

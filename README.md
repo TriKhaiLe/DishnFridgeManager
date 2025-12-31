@@ -66,25 +66,53 @@ npm start
 
 ```
 src/
-├── app/                 # Next.js app router pages
-│   ├── layout.tsx      # Root layout with MUI theme
-│   ├── page.tsx        # Main page with navigation
-│   └── globals.css     # Global styles
-├── components/         # React components
-│   ├── SuggestionsView.tsx
-│   ├── FridgeView.tsx
-│   ├── DishesView.tsx
-│   └── TagsView.tsx
-├── store/             # Zustand stores
-│   ├── fridgeStore.ts
+├── app/                    # Next.js app router
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/
+│   ├── common/             # Shared UI components
+│   │   ├── ColorPicker.tsx
+│   │   ├── DeleteConfirmDialog.tsx
+│   │   ├── StatusChip.tsx
+│   │   └── index.ts
+│   ├── dishes/             # Dish-related components
+│   │   ├── DishCard.tsx
+│   │   ├── DishFilters.tsx
+│   │   ├── DishForm.tsx
+│   │   ├── IngredientList.tsx
+│   │   ├── IngredientListItem.tsx
+│   │   ├── SuggestionsSection.tsx
+│   │   └── index.ts
+│   ├── fridge/             # Fridge-related components
+│   │   ├── FridgeView.tsx
+│   │   └── index.ts
+│   ├── tags/               # Tag-related components
+│   │   ├── TagsView.tsx
+│   │   └── index.ts
+│   ├── DishesView.tsx      # Main dishes orchestrator
+│   └── index.ts            # Main barrel export
+├── constants/              # App constants
+│   ├── colors.ts
+│   ├── index.ts
+│   └── units.ts
+├── hooks/                  # Custom React hooks
+│   ├── index.ts
+│   ├── useClientMount.ts
+│   ├── useDishFilters.ts
+│   ├── useIngredientCheck.ts
+│   └── useIngredientSync.ts
+├── store/                  # Zustand stores
 │   ├── dishStore.ts
+│   ├── fridgeStore.ts
 │   └── tagStore.ts
-├── types/             # TypeScript types
+├── theme/                  # MUI theme
+│   └── theme.ts
+├── types/                  # TypeScript types
 │   └── index.ts
-├── utils/             # Utility functions
-│   └── suggestions.ts
-└── theme/             # MUI theme configuration
-    └── theme.ts
+└── utils/                  # Utility functions
+    ├── date.ts
+    └── suggestions.ts
 ```
 
 ## Usage

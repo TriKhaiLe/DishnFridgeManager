@@ -11,9 +11,7 @@ import {
 import RestaurantIcon from "@mui/icons-material/Restaurant";
 import KitchenIcon from "@mui/icons-material/Kitchen";
 import LocalOfferIcon from "@mui/icons-material/LocalOffer";
-import FridgeView from "@/components/FridgeView";
-import DishesView from "@/components/DishesView";
-import TagsView from "@/components/TagsView";
+import { FridgeView, DishesView, TagsView } from "@/components";
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState(0);

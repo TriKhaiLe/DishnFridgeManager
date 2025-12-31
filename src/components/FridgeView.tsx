@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Box,
   Typography,
@@ -13,7 +13,6 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  Chip,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -21,10 +20,17 @@ import EditIcon from "@mui/icons-material/Edit";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { useFridgeStore } from "@/store/fridgeStore";
 import { FridgeItem } from "@/types";
-import { isItemExpired, isItemExpiringSoon } from "@/utils/suggestions";
+import { getTomorrowDate } from "@/utils/date";
+import { DEFAULT_COLOR } from "@/constants";
+import {
+  ColorPicker,
+  DeleteConfirmDialog,
+  StatusChip,
+} from "@/components/common";
+import { useClientMount } from "@/hooks";
 
 export default function FridgeView() {
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useClientMount();
   const { items, addItem, updateItem, deleteItem } = useFridgeStore();
   const [open, setOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FridgeItem | null>(null);
@@ -35,12 +41,8 @@ export default function FridgeView() {
     amount: "",
     unit: "",
     expiryDate: "",
-    color: "#4ECDC4",
+    color: DEFAULT_COLOR,
   });
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const handleDeleteClick = (itemId: string) => {
     setItemToDelete(itemId);
@@ -76,15 +78,12 @@ export default function FridgeView() {
       });
     } else {
       setEditingItem(null);
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const tomorrowStr = tomorrow.toISOString().split("T")[0];
       setFormData({
         name: "",
         amount: "",
         unit: "",
-        expiryDate: tomorrowStr,
-        color: "#4ECDC4",
+        expiryDate: getTomorrowDate(),
+        color: DEFAULT_COLOR,
       });
     }
     setOpen(true);
@@ -116,16 +115,6 @@ export default function FridgeView() {
     handleClose();
   };
 
-  const getItemStatus = (item: FridgeItem) => {
-    if (isItemExpired(item.expiryDate)) {
-      return { label: "Expired", color: "error" as const };
-    }
-    if (isItemExpiringSoon(item.expiryDate)) {
-      return { label: "Expiring Soon", color: "warning" as const };
-    }
-    return { label: "Fresh", color: "success" as const };
-  };
-
   if (!isMounted) {
     return null;
   }
@@ -154,7 +143,6 @@ export default function FridgeView() {
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {items.map((item) => {
-          const status = getItemStatus(item);
           return (
             <Card key={item.id}>
               <CardContent>
@@ -206,12 +194,9 @@ export default function FridgeView() {
                     <Typography variant="body2" color="text.secondary">
                       Expires: {new Date(item.expiryDate).toLocaleDateString()}
                     </Typography>
-                    <Chip
-                      label={status.label}
-                      color={status.color}
-                      size="small"
-                      sx={{ mt: 1 }}
-                    />
+                    <Box sx={{ mt: 1 }}>
+                      <StatusChip expiryDate={item.expiryDate} />
+                    </Box>
                   </Box>
                   <Box>
                     <IconButton onClick={() => handleOpen(item)} size="small">
@@ -272,50 +257,10 @@ export default function FridgeView() {
               InputLabelProps={{ shrink: true }}
               fullWidth
             />
-            <Box>
-              <Typography variant="body2" gutterBottom>
-                Color
-              </Typography>
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                {[
-                  "#FF6B6B",
-                  "#4ECDC4",
-                  "#45B7D1",
-                  "#FFA07A",
-                  "#98D8C8",
-                  "#F7DC6F",
-                  "#BB8FCE",
-                  "#85C1E2",
-                  "#F8B739",
-                  "#52B788",
-                  "#E63946",
-                  "#F4A261",
-                  "#2A9D8F",
-                  "#E76F51",
-                  "#264653",
-                ].map((color) => (
-                  <Box
-                    key={color}
-                    onClick={() => setFormData({ ...formData, color })}
-                    sx={{
-                      width: 40,
-                      height: 40,
-                      backgroundColor: color,
-                      borderRadius: 1,
-                      cursor: "pointer",
-                      border:
-                        formData.color === color
-                          ? "3px solid #000"
-                          : "2px solid #ddd",
-                      transition: "all 0.2s",
-                      "&:hover": {
-                        transform: "scale(1.1)",
-                      },
-                    }}
-                  />
-                ))}
-              </Box>
-            </Box>
+            <ColorPicker
+              value={formData.color}
+              onChange={(color) => setFormData({ ...formData, color })}
+            />
           </Box>
         </DialogContent>
         <DialogActions>
@@ -335,25 +280,12 @@ export default function FridgeView() {
         </DialogActions>
       </Dialog>
 
-      <Dialog
+      <DeleteConfirmDialog
         open={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}
-      >
-        <DialogTitle>Confirm Delete</DialogTitle>
-        <DialogContent>
-          <Typography>Are you sure you want to delete this item?</Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDeleteConfirmOpen(false)}>Cancel</Button>
-          <Button
-            onClick={handleDeleteConfirm}
-            color="error"
-            variant="contained"
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onConfirm={handleDeleteConfirm}
+        message="Are you sure you want to delete this item?"
+      />
     </Box>
   );
 }
